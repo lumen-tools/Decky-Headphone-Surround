@@ -181,6 +181,9 @@ eq_settings_path = os.path.join(pipewire_config_path, "vss-eq.txt")
 # Real output device the surround/EQ chain plays to (read by service.sh).
 output_target_path = os.path.join(pipewire_config_path, "vss-output.txt")
 autoeq_index_cache_path = os.path.join(settings_dir, "autoeq-index.json")
+# AutoEq profiles that come with the plugin (tools/make_autoeq_data.py, built into defaults/autoeq by the
+# release workflow): AutoEq's recommended result for every headphone, for searching without internet.
+autoeq_bundled_path = os.path.join(script_directory, "autoeq", "autoeq-profiles.json.gz")
 AUTOEQ_RESULTS_URL = "https://raw.githubusercontent.com/jaakkopasanen/AutoEq/master/results"
 # Preferred measurement sources when a headphone was measured by several (best first).
 AUTOEQ_SOURCE_PRIORITY = ["oratory1990", "crinacle", "Rtings", "Innerfidelity", "Headphone.com Legacy"]
@@ -1804,9 +1807,11 @@ class Plugin:
 
     # ---- Headphone EQ (AutoEq) ------------------------------------------------------------------
     #
-    # Profiles come from the AutoEq database (github.com/jaakkopasanen/AutoEq, Harman target). Nothing
-    # is bundled: the user searches the index, the chosen profile is downloaded once and kept offline in
-    # the plugin settings. The EQ runs in the filter chain behind the binaural mix (see service.sh);
+    # Profiles come from the AutoEq database (github.com/jaakkopasanen/AutoEq, Harman target). The
+    # recommended result of every headphone (one measurement each) comes with the plugin, so searching
+    # works without internet from the start. Online, the search uses the current full index and the chosen
+    # profile is downloaded; offline, the stored index or the built-in one, and the built-in profile. A
+    # chosen profile is kept in the plugin settings either way. The EQ runs in the filter chain behind the binaural mix (see service.sh);
     # switching profiles or turning it on/off only changes filter values, without reloading.
 
     async def _download(self, url: str, timeout: int = 30) -> bytes | None:
@@ -1823,10 +1828,30 @@ class Plugin:
             decky.logger.error("Download error (%s): %s", url, e)
             return None
 
+    def _autoeq_bundled(self) -> dict:
+        """The AutoEq profiles that come with the plugin: {entries, profiles} (empty if missing)."""
+        bundled = getattr(self, "_autoeq_bundled_cache", None)
+        if bundled is None:
+            bundled = {"entries": [], "profiles": {}}
+            try:
+                import gzip
+                with gzip.open(autoeq_bundled_path, "rt", encoding="utf-8") as f:
+                    data = json.load(f)
+                bundled = {"entries": data.get("entries", []), "profiles": data.get("profiles", {})}
+                decky.logger.info("AutoEq: %s profiles built in (AutoEq commit %s)",
+                                  len(bundled["entries"]), str(data.get("commit", "?"))[:12])
+            except Exception as e:
+                decky.logger.warning("AutoEq: built-in profiles not available: %s", e)
+            self._autoeq_bundled_cache = bundled
+        return bundled
+
     async def _autoeq_index(self) -> list[dict]:
         cached = getattr(self, "_autoeq_index_cache", None)
         if cached is not None:
             return cached
+        # Offline a moment ago: the built-in list, without waiting for another failed download.
+        if time.time() < getattr(self, "_autoeq_offline_until", 0):
+            return self._autoeq_bundled()["entries"]
         entries: list[dict] = []
         stored = None
         with contextlib.suppress(Exception):
@@ -1851,7 +1876,10 @@ class Plugin:
                 entries = stored.get("entries", [])
         if entries:
             self._autoeq_index_cache = entries
-        return entries
+            return entries
+        # Never online yet and no internet now: the built-in list (the current one is tried again in 5 minutes).
+        self._autoeq_offline_until = time.time() + 300
+        return self._autoeq_bundled()["entries"]
 
     @staticmethod
     def _headphone_form(path: str) -> str:
@@ -1926,19 +1954,26 @@ class Plugin:
         """Downloads an AutoEq profile, stores it offline, selects it and turns the EQ on."""
         await self._refresh_output()
         mode_before = await self._routing_mode()
-        entry = next((e for e in await self._autoeq_index() if e["path"] == profile_id), None)
+        bundled = self._autoeq_bundled()
+        entry = next((e for e in await self._autoeq_index() if e["path"] == profile_id), None) \
+            or next((e for e in bundled["entries"] if e["path"] == profile_id), None)
         if entry is None:
             return {"ok": False, "error": "Headphones not found"}
         import urllib.parse
         folder = entry["path"].rsplit("/", 1)[-1]
         url = f"{AUTOEQ_RESULTS_URL}/{urllib.parse.quote(entry['path'])}/{urllib.parse.quote(folder)}%20ParametricEQ.txt"
-        data = await self._download(url)
-        if not data:
-            return {"ok": False, "error": "Download failed"}
-        try:
-            parsed = parse_autoeq_parametric(data.decode("utf-8", errors="replace"))
-        except ValueError as e:
-            return {"ok": False, "error": str(e)}
+        # Online: the current profile. Offline (or the download failed): the built-in one, if it is one.
+        data = None if time.time() < getattr(self, "_autoeq_offline_until", 0) else await self._download(url)
+        if data:
+            try:
+                parsed = parse_autoeq_parametric(data.decode("utf-8", errors="replace"))
+            except ValueError as e:
+                return {"ok": False, "error": str(e)}
+        elif entry["path"] in bundled["profiles"]:
+            parsed = bundled["profiles"][entry["path"]]
+            decky.logger.info("AutoEq: no download, built-in profile used for '%s'", entry["name"])
+        else:
+            return {"ok": False, "error": "No internet: offline, only the recommended measurements are available"}
         profile = {
             "id": entry["path"],
             "name": entry["name"],

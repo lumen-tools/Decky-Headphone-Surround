@@ -18,6 +18,23 @@ jobs:
         uses: actions/checkout@v4
 
       # --
+      - name: Built-in AutoEq profiles
+        # The recommended AutoEq result of every headphone (fixed AutoEq commit, as in Virtual Surround
+        # Host), so the headphone search works without internet. Goes into the plugin from defaults/.
+        env:
+          AUTOEQ_COMMIT: 7ae0f56d53074872b028649617a22bbb4232feb7
+        run: |
+          git init -q "$RUNNER_TEMP/autoeq"
+          cd "$RUNNER_TEMP/autoeq"
+          git remote add origin https://github.com/jaakkopasanen/AutoEq.git
+          git sparse-checkout set --no-cone /LICENSE /results/README.md /results/INDEX.md '/results/**/*ParametricEQ.txt'
+          git fetch -q --depth 1 --filter=blob:none origin "$AUTOEQ_COMMIT"
+          git checkout -q FETCH_HEAD
+          cd "$GITHUB_WORKSPACE"
+          python3 tools/make_autoeq_data.py "$RUNNER_TEMP/autoeq" "$AUTOEQ_COMMIT" defaults/autoeq/autoeq-profiles.json.gz
+          cp "$RUNNER_TEMP/autoeq/LICENSE" defaults/autoeq/LICENSE-AutoEq.txt
+
+      # --
       - name: Setup Node
         uses: actions/setup-node@v4
         with:

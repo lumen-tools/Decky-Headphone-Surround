@@ -12,7 +12,8 @@ interface HeadphoneSearchModalProps {
 const SEARCH_DELAY_MS = 400
 
 /**
- * Searches the AutoEq database and adds the chosen headphones (downloaded once, then kept offline).
+ * Searches the AutoEq database and adds the chosen headphones (kept in the settings). Without internet, the
+ * search uses the recommended measurements that come with the plugin.
  */
 const HeadphoneSearchModal: React.FC<HeadphoneSearchModalProps> = ({ closeModal, onAdded }) => {
   const [query, setQuery] = useState('')

@@ -62,3 +62,6 @@ cli/decky
 /service.sh
 /decky.py
 /source.sh
+
+# Built by the release workflow (tools/make_autoeq_data.py)
+defaults/autoeq/

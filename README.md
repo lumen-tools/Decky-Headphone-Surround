@@ -89,9 +89,9 @@ The converted room files in `defaults/hrir-audio` are distributed under CC BY-NC
 
 The headphone EQ uses parametric profiles from [AutoEq](https://github.com/jaakkopasanen/AutoEq) by Jaakko Pasanen (MIT licence), computed from measurements by oratory1990, crinacle, Rtings and others. Over-ear and on-ear headphones are corrected to the Harman over-ear target, in-ears to the Harman in-ear target.
 
-No profiles are bundled. Searching needs an internet connection once; the chosen profile is then stored and works offline.
+**Works without internet:** the recommended AutoEq measurement of every headphone (about 6,000 profiles, the same set as Virtual Surround Host) comes with the plugin, so you can search and choose headphones offline from the start. With internet, the search shows the current AutoEq list with all measurements and downloads the current profile. The chosen profile is stored and keeps working offline.
 
-**Importing a profile without internet:** Download the `<headphones> ParametricEQ.txt` file of your headphones from the [AutoEq results](https://github.com/jaakkopasanen/AutoEq/tree/master/results), or select the equalizer app **EqualizerAPO ParametricEq** on [autoeq.app](https://autoeq.app) and download the result. Copy the file to the Steam Deck (e.g. to `Downloads`) and choose **Headphone EQ → Import file…** in the plugin. GraphicEQ and FixedBandEQ files are not supported.
+**Importing a profile file** (e.g. a measurement that is not the recommended one, while offline): Download the `<headphones> ParametricEQ.txt` file of your headphones from the [AutoEq results](https://github.com/jaakkopasanen/AutoEq/tree/master/results), or select the equalizer app **EqualizerAPO ParametricEq** on [autoeq.app](https://autoeq.app) and download the result. Copy the file to the Steam Deck (e.g. to `Downloads`) and choose **Headphone EQ → Import file…** in the plugin. GraphicEQ and FixedBandEQ files are not supported.
 
 ## How it works
 
