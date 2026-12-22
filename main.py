@@ -1276,6 +1276,34 @@ class Plugin:
         """Whether any real output is there (also the speakers). Nothing is greyed out because of it."""
         return await self._refresh_output() is not None
 
+    async def get_installed_apps(self) -> list[str]:
+        """App ids of the installed Steam games (the libraries' appmanifest files), for the list of game profiles."""
+        def read() -> list[str]:
+            home = getattr(decky, "DECKY_USER_HOME", None) or os.path.expanduser("~")
+            roots = [os.path.join(home, ".local", "share", "Steam"), os.path.join(home, ".steam", "steam")]
+            libraries = list(roots)
+            for root in roots:
+                try:
+                    with open(os.path.join(root, "steamapps", "libraryfolders.vdf"), encoding="utf-8",
+                              errors="replace") as file:
+                        for line in file:
+                            parts = line.strip().split('"')
+                            if len(parts) >= 4 and parts[1].lower() == "path":
+                                libraries.append(parts[3].replace("\\\\", "\\"))
+                except OSError:
+                    pass
+            found = set()
+            for library in libraries:
+                try:
+                    names = os.listdir(os.path.join(library, "steamapps"))
+                except OSError:
+                    continue
+                for name in names:
+                    if name.startswith("appmanifest_") and name.endswith(".acf") and name[12:-4].isdigit():
+                        found.add(name[12:-4])
+            return sorted(found, key=int)
+        return await asyncio.get_running_loop().run_in_executor(None, read)
+
     async def get_surround_enabled(self) -> bool:
         """What the switch shows: the chosen output's port."""
         return self._surround_wanted() and self._external_connected()

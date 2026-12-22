@@ -121,7 +121,7 @@ jobs:
       # --
       - name: Create the draft release
         # Always a draft: only the owner sees it until it is published after testing (Edit -> Publish release).
-        if: steps.check_version_tag_exists.outputs.exists == 'false' && github.ref == 'refs/heads/master'
+        if: steps.check_version_tag_exists.outputs.exists == 'false' && (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

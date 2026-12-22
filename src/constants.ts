@@ -174,13 +174,25 @@ export const setPluginConfig = (updates: Partial<PluginConfig>): void => {
   }
 }
 
-// Number of games with the per-game profile switched on (the global profile is "default").
-export const getGameProfileCount = (config: PluginConfig): number =>
-  Object.entries(config.perAppProfiles ?? {}).filter(
-    ([name, profile]) => name !== 'default' && profile.usePerAppProfile,
-  ).length
+// The games that have their own mixer profile, also a switched-off one (the global profile is "default").
+export const getGameProfileNames = (config: PluginConfig): string[] =>
+  Object.keys(config.perAppProfiles ?? {})
+    .filter((name) => name !== 'default')
+    .sort((a, b) => a.localeCompare(b))
 
-// Removes every per-game profile (also switched-off ones that only kept their volumes);
+// Deletes one game's profile; the game uses the global mixer settings again.
+export const deleteGameProfile = (name: string): void => {
+  if (name === 'default') return
+  const config = getPluginConfig()
+  if (config.perAppProfiles) delete config.perAppProfiles[name]
+  try {
+    window.localStorage.setItem(pluginSettingsKey, JSON.stringify(config))
+  } catch (error) {
+    console.error('[decky-headphone-surround:constants] Failed to delete game profile:', error)
+  }
+}
+
+// Deletes every per-game profile (also switched-off ones that only kept their volumes);
 // all games use the global mixer settings again.
 export const removeAllGameProfiles = (): void => {
   const config = getPluginConfig()
@@ -189,7 +201,7 @@ export const removeAllGameProfiles = (): void => {
   try {
     window.localStorage.setItem(pluginSettingsKey, JSON.stringify(config))
   } catch (error) {
-    console.error('[decky-headphone-surround:constants] Failed to remove game profiles:', error)
+    console.error('[decky-headphone-surround:constants] Failed to delete game profiles:', error)
   }
 }
 

@@ -1,5 +1,6 @@
-import { ConfirmModal, Field, Focusable, PanelSection, PanelSectionRow, Router, SliderField, Spinner, ToggleField, showModal } from '@decky/ui'
+import { Field, Focusable, PanelSection, PanelSectionRow, Router, SliderField, Spinner, ToggleField } from '@decky/ui'
 import { ButtonItem, DialogButton, Dropdown } from '../../menufocus'
+import { askDelete, GameProfileList, installedProfiles } from '../../gameprofiles'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MdSettings } from 'react-icons/md'
 import { call } from '@decky/api'
@@ -8,7 +9,8 @@ import {
   defaultMixerProfile,
   defaultMixerVolumes,
   getCurrentMixerProfile,
-  getGameProfileCount,
+  deleteGameProfile,
+  getGameProfileNames,
   getMixerChannels,
   getPluginConfig,
   removeAllGameProfiles,
@@ -145,21 +147,52 @@ const AudioControlsView: React.FC<AudioControlsViewProps> = ({ onChangePage }) =
     await setMixerProfileInBackend(await getCurrentMixerProfile())
   }
 
-  const gameProfileCount = currentConfig ? getGameProfileCount(currentConfig) : 0
+  const gameProfiles = currentConfig ? getGameProfileNames(currentConfig) : []
+  const gameName = runningApp?.display_name
+  const gameHasProfile = !!gameName && gameProfiles.includes(gameName)
+  // The delete buttons stay where they are after their press (see gameprofiles.tsx).
+  const [hadProfile, setHadProfile] = useState<string | null>(null)
+  const [hadProfiles, setHadProfiles] = useState<boolean>(false)
+  useEffect(() => {
+    if (gameHasProfile) setHadProfile(gameName ?? null)
+    if (gameProfiles.length > 0) setHadProfiles(true)
+  }, [gameHasProfile, gameName, gameProfiles.length])
 
-  const confirmRemoveAllGameProfiles = () => {
-    showModal(
-      <ConfirmModal
-        strTitle="Remove all game profiles?"
-        strDescription={`${gameProfileCount} ${gameProfileCount === 1 ? 'game has its' : 'games have their'} own mixer settings. After removing them, every game uses the global settings.`}
-        strOKButtonText="Remove"
-        onOK={async () => {
-          removeAllGameProfiles()
-          await updateMixerProfile()
-          await setMixerProfileInBackend(await getCurrentMixerProfile())
-        }}
-      />,
-      window,
+  // A slider change still on its way must not bring a deleted profile back.
+  const dropPendingChanges = () => {
+    channelDebounceRef.current.forEach((entry) => clearTimeout(entry.timer))
+    channelDebounceRef.current.clear()
+    if (masterDebounceRef.current) clearTimeout(masterDebounceRef.current)
+    masterDebounceRef.current = null
+  }
+
+  const deleteProfile = async (name: string) => {
+    if (name === profile) dropPendingChanges()
+    deleteGameProfile(name)
+    await updateMixerProfile()
+    await setMixerProfileInBackend(await getCurrentMixerProfile())
+  }
+
+  const confirmDeleteGameProfile = () => {
+    if (!gameName || !gameHasProfile) return
+    askDelete(
+      'Delete game profile?',
+      `The settings of ${gameName} are deleted. The game then uses the global settings.`,
+      () => deleteProfile(gameName),
+    )
+  }
+
+  const confirmDeleteAllGameProfiles = () => {
+    if (gameProfiles.length === 0) return
+    askDelete(
+      'Delete all game profiles?',
+      'The mixer settings of all games are deleted. Every game then uses the global settings.',
+      async () => {
+        if (profile !== 'default') dropPendingChanges()
+        removeAllGameProfiles()
+        await updateMixerProfile()
+        await setMixerProfileInBackend(await getCurrentMixerProfile())
+      },
     )
   }
 
@@ -324,18 +357,43 @@ const AudioControlsView: React.FC<AudioControlsViewProps> = ({ onChangePage }) =
           <PanelSectionRow>
             <ToggleField
               label="Per-game profile"
-              description={runningApp.display_name ? `For: ${runningApp.display_name}` : undefined}
+              description={
+                gameHasProfile && !usePerAppProfiles
+                  ? "Off – this game's volumes are kept."
+                  : gameName
+                    ? `For: ${gameName}`
+                    : undefined
+              }
               checked={usePerAppProfiles}
               onChange={(enabled) => togglePerAppProfiles(enabled)}
             />
           </PanelSectionRow>
         )}
-        {gameProfileCount > 0 && (
+        {gameName && (gameHasProfile || hadProfile === gameName) && (
           <PanelSectionRow>
-            <ButtonItem layout="below" onClick={confirmRemoveAllGameProfiles}>
-              Remove all game profiles ({gameProfileCount})
+            <ButtonItem layout="below" onClick={confirmDeleteGameProfile}>
+              {gameHasProfile ? 'Delete game profile' : 'Profile deleted'}
             </ButtonItem>
           </PanelSectionRow>
+        )}
+        {(gameProfiles.length > 0 || hadProfiles) && (
+          <>
+            <GameProfileList
+              load={async () =>
+                installedProfiles(
+                  getGameProfileNames(getPluginConfig()).map((name) => ({ id: name, name })),
+                  (await call<[], string[]>('get_installed_apps')) ?? [],
+                  true,
+                )
+              }
+              remove={(p) => deleteProfile(p.id)}
+            />
+            <PanelSectionRow>
+              <ButtonItem layout="below" onClick={confirmDeleteAllGameProfiles}>
+                {gameProfiles.length === 0 ? 'No game profiles' : 'Delete all game profiles'}
+              </ButtonItem>
+            </PanelSectionRow>
+          </>
         )}
         <PanelSectionRow>
           <SliderField
