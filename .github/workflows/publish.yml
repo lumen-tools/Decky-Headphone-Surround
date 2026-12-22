@@ -127,8 +127,8 @@ jobs:
         run: |
           VERSION="${{ steps.prepare.outputs.plugin_version }}"
           # The folder inside stays "deck-surround-rooms" (the plugin's technical name, keeps settings on update).
-          # The ZIP is attached under the new name and, for old install links, under the old one.
-          cp "out/${{ steps.prepare.outputs.plugin_name }}.zip" out/decky-headphone-surround.zip
-          gh release create "$VERSION" out/decky-headphone-surround.zip "out/${{ steps.prepare.outputs.plugin_name }}.zip" \
+          # The ZIP itself has the plugin's name: one ZIP per release.
+          mv "out/${{ steps.prepare.outputs.plugin_name }}.zip" out/decky-headphone-surround.zip
+          gh release create "$VERSION" out/decky-headphone-surround.zip \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
             --title "Version $VERSION" --notes-file release-body.md
