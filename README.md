@@ -26,17 +26,20 @@ Decky Headphone Surround is a fork of [Virtual Surround Sound](https://github.co
 
 ## Installation
 
-Decky Headphone Surround is not in the Decky Plugin Store. Install it from the [latest release](https://github.com/lumen-tools/Decky-Headphone-Surround/releases/latest):
+**Type:** Decky plugin, for SteamOS devices only (Steam Deck, Legion Go S, Steam Machine …). It is not in the Decky Plugin Store. For Windows and Mac there is [Virtual Surround Host](https://github.com/lumen-tools/Virtual-Surround-Host).
 
-1. **Uninstall older versions first.** This applies to *Virtual Surround + Rooms* (an earlier name of this plugin) and to the original *Virtual Surround Sound* plugin. They all use the same audio service and would get in each other's way. Settings from *Virtual Surround + Rooms* are taken over automatically.
-2. In Decky, open **Settings → General** and turn on **Developer mode**.
-3. Open **Settings → Developer**, choose **Install Plugin from URL** and enter:
+1. Install [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) if you do not have it yet.
+2. **Uninstall older plugins first:** *Virtual Surround + Rooms* (an earlier name of this plugin) and the original *Virtual Surround Sound* plugin. They all use the same audio service and would get in each other's way. Settings from *Virtual Surround + Rooms* are taken over automatically. (Do not uninstall *DeckSurroundRooms*, see **Update**.)
+3. Open the Quick Access Menu (**…** button) → Decky (plug icon) → **gear icon** → **General** and turn on **Developer mode**.
+4. In the same settings, open **Developer** → **Install Plugin from URL** and enter:
    ```
    https://github.com/lumen-tools/Decky-Headphone-Surround/releases/latest/download/decky-headphone-surround.zip
    ```
-   Alternatively, download the ZIP from the latest release and use **Install Plugin from ZIP File**.
+   Or download `decky-headphone-surround.zip` from the [latest release](https://github.com/lumen-tools/Decky-Headphone-Surround/releases/latest) (in desktop mode, do not unzip it) and choose **Install Plugin from ZIP File**.
 
-**Updating:** Repeat step 3. Your settings are kept, also when updating from *DeckSurroundRooms* (the name up to 2.4.1): it is the same plugin under a new name, so do not uninstall it first. Restart the device once after updating from DeckSurroundRooms.
+**Update:** repeat step 4. Your settings are kept, also when updating from *DeckSurroundRooms* (the name up to 2.4.1): it is the same plugin under a new name, so do not uninstall it first. Restart the device once after updating from DeckSurroundRooms.
+
+**Uninstall:** Decky → gear icon → **Plugins** → **⋯** next to Decky Headphone Surround → **Uninstall**. This also removes the audio service.
 
 ## Usage
 
