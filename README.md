@@ -8,6 +8,12 @@ Decky Headphone Surround is a fork of [Virtual Surround Sound](https://github.co
 
 > **No sound after switching?** Change the volume briefly (up or down). The sound comes back immediately.
 
+<p align="center">
+  <img src="docs/images/screenshot.png" width="320" alt="Decky Headphone Surround in the Quick Access Menu">
+  <br>
+  <sub>The plugin's own interface, rendered outside of Steam with example values.</sub>
+</p>
+
 ## Features
 
 - **Real rooms instead of a dry virtualiser:** Eight binaural room impulse responses (BRIRs) measured with dummy heads in real rooms, from broadcast studios to a lecture hall. The room's reflections and reverb put the sound outside your head and give it a natural distance. Two dry presets without room are included as well.
